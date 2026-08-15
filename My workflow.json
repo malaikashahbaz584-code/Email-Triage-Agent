@@ -1,0 +1,446 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {}
+          ]
+        },
+        "filters": {}
+      },
+      "id": "97ebcd3d-127a-43ff-a348-283e772c717e",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -384,
+        160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UOAno4yzZzrwPKt9",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You will receive an email with a subject and body.\n\nClassify it into exactly one of these four labels:\n- \"urgent\": time-sensitive, requires action soon, from a real person, or flags a problem/deadline.\n- \"support\": professional/business-related but not time-sensitive.\n- \"personal\": from friends/family, casual, non-work.\n- \"newsletter\": automated notifications, promotions, subscriptions, updates.\n\nEmail subject: {{$json.Subject}}\nEmail body: {{$json.snippet}}\n\nCall the Gmail 'Add Label' tool to apply the chosen label using this message ID: {{$json.id}}\n\nIf, and only if, the email is classified as \"urgent\", also call the Gmail 'Create Draft' tool to draft a brief, professional reply using threadId: {{$json.threadId}}. For all other labels, do not create a draft.\n 'When calling the Add Label tool, use these exact IDs: urgent=Label_7185797819071360693, personal=Label_6076923652313268917, newsletters=Label_4436544032508289948, support=Label_6924043438751085252'",
+        "options": {
+          "systemMessage": "='You will receive an email with a subject and body. Classify it into exactly one word: urgent, personal, newsletters, or support (based on: urgent = time-sensitive/action needed, personal = friends/family casual, newsletters = automated/promotional, support = professional but not urgent). Email subject: {{$json.Subject}} Email body: {{$json.snippet}} Reply with ONLY the single classification word, nothing else, no punctuation.'"
+        }
+      },
+      "id": "35596c46-e576-4dbd-9963-c9f333fb2dc7",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -544,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "ee8ac74d-c116-4963-87cc-c49fe3ba6ad3",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -160,
+        80
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hrIfBUyG3lhNVCuv",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "threadId": "={{$json.threadId}} ",
+          "sendTo": "FROM AI"
+        }
+      },
+      "id": "d2a2b403-a244-4a3b-8a33-2e0ad3b6bfb0",
+      "name": "Create a draft in Gmail",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        368,
+        -192
+      ],
+      "webhookId": "7feca5cc-4d0b-480b-896f-7a67d2936930",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UOAno4yzZzrwPKt9",
+          "name": "Gmail account 2"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1IgvSPzQSfM9too-rIHnA4z0KS3glrajw-27ov6p3Sws",
+          "mode": "list",
+          "cachedResultName": "Email logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IgvSPzQSfM9too-rIHnA4z0KS3glrajw-27ov6p3Sws/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1IgvSPzQSfM9too-rIHnA4z0KS3glrajw-27ov6p3Sws/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        -176
+      ],
+      "id": "55a39dda-7335-45d0-8f0a-f40741cde493",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sOySBFPSSs90Jisv",
+          "name": "Google Sheets account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": " {{$json.output}",
+                    "rightValue": "urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d14dc787-432e-40d8-a4ca-1d3587a26127"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "urgent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8f935970-ff8a-42ee-9d66-13b99561438d",
+                    "leftValue": "={{$json.output}}",
+                    "rightValue": "personal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "personal"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a2a8216e-c0de-4e18-8502-d1d917a58fa5",
+                    "leftValue": "={{$json.output}}",
+                    "rightValue": "newsletters",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "newsletters"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e1f699aa-abe8-40eb-b9c6-bffee8fc3d47",
+                    "leftValue": "={{$json.output}}",
+                    "rightValue": "support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "support"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -896,
+        432
+      ],
+      "id": "a1bb9855-01c1-4b9d-aec0-aec88bfde02f",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$('Gmail Trigger').item.json.id}}",
+        "labelIds": [
+          "Label_7185797819071360693"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        384
+      ],
+      "id": "3ea2e0e9-88f7-4a4d-843e-22419ff73eba",
+      "name": "Add label to message",
+      "webhookId": "162d7e5f-358b-4d23-bf94-c4e35c77f39d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UOAno4yzZzrwPKt9",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$('Gmail Trigger').item.json.id}}",
+        "labelIds": [
+          "Label_6076923652313268917"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -176,
+        528
+      ],
+      "id": "a086dd3d-ac43-4b93-921b-cd310e9a88bb",
+      "name": "Add label to message1",
+      "webhookId": "81931b34-cd6a-4967-befc-1fce97663040",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UOAno4yzZzrwPKt9",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$('Gmail Trigger').item.json.id}}",
+        "labelIds": [
+          "Label_4436544032508289948"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        768
+      ],
+      "id": "032be6e0-f3a8-41ce-a4cf-5c33f85daf94",
+      "name": "Add label to message2",
+      "webhookId": "94f556b4-a829-4267-a65c-9d87aa08a264",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UOAno4yzZzrwPKt9",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$('Gmail Trigger').item.json.id}}",
+        "labelIds": [
+          "Label_6924043438751085252"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -336,
+        896
+      ],
+      "id": "8eb269bf-96a2-4f88-86d7-1fb6a84573a3",
+      "name": "Add label to message3",
+      "webhookId": "00672840-cfc1-40e1-a97b-2e659d307307",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UOAno4yzZzrwPKt9",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Add label to message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Wq6gU4o1a92fyQfB",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "adbb8757-1396-418f-8273-c798d6e980cb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a5309a8d67536b1233433a7bd659b8cca9ee84da4cfda9914545a616971758e1"
+  },
+  "nodeGroups": [],
+  "id": "3qNCZLXFg3fzNaVj",
+  "tags": []
+}
